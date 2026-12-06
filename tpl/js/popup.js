@@ -982,7 +982,7 @@
             snsTitle.textContent = t('sns_login', 'SNS 로그인');
             var snsWidget = document.createElement('div');
             snsWidget.className = 'zzan-sns-login';
-            snsWidget.setAttribute('data-services', 'kakao,google');
+            snsWidget.setAttribute('data-services', 'naver,kakao,google');
             snsWidget.setAttribute('data-base', (window.request_uri || '/') + 'index.php?module=zzan_snslogin&act=dispZzan_snsloginConnectSns');
             snsBox.appendChild(snsTitle);
             snsBox.appendChild(snsWidget);
