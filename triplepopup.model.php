@@ -13,6 +13,10 @@ class triplepopupModel extends triplepopup
         foreach (array('today_close', 'days_close', 'close', 'prev', 'next', 'banner_close', 'login_open', 'login_fold', 'sns_login', 'user_id', 'password', 'keep_login', 'login', 'signup', 'need_idpw', 'login_unavailable', 'login_failed') as $key) {
             $config->ui->{$key} = Context::getLang('tp_' . $key);
         }
+        // ZZAN 소셜 로그인에서 활성화한 서비스만 SNS 로그인 영역에 표시 (모듈이 없으면 빈 값 = 표시 안 함)
+        $config->sns_services = class_exists('\\Rhymix\\Modules\\Zzan_snslogin\\Base')
+            ? implode(',', array_intersect(array('naver', 'kakao', 'google'), (array)\Rhymix\Modules\Zzan_snslogin\Base::getConfig()->sns_services))
+            : '';
         return $config;
     }
 
@@ -94,9 +98,10 @@ class triplepopupModel extends triplepopup
                 $row->module_srl  = isset($info->module_srl) ? (int)$info->module_srl : 0;
                 $row->module      = isset($info->module) ? (string)$info->module : '';
                 $row->module_type = strtoupper($row->module);
-                $title = (isset($info->browser_title) && trim((string)$info->browser_title) !== '')
-                    ? trim((string)$info->browser_title) : '';
-                $row->title   = ($title !== '') ? $title : $row->mid;
+                // 관리자 현재 언어에 맞는 브라우저 제목으로 표시. 다국어 문구가 없으면 mid 사용
+                $title = trim($this->resolveLangText(isset($info->browser_title) ? $info->browser_title : ''));
+                if ($title === '' || strpos($title, '$user_lang->') === 0) $title = $row->mid;
+                $row->title   = $title;
                 $row->checked = isset($selected[$row->mid]);
                 $row->is_main = ($default_mid !== '' && $row->mid === $default_mid);
                 $list[] = $row;
@@ -338,7 +343,9 @@ class triplepopupModel extends triplepopup
         // 노출 모듈 번호 → 모듈 이름 (관리자 입력란 안내용)
         $moduleNames = array();
         foreach ((array)getModel('module')->getMidList() as $mid => $info) {
-            $moduleNames[(int)$info->module_srl] = (isset($info->browser_title) && trim((string)$info->browser_title) !== '' ? trim((string)$info->browser_title) : $mid) . ' (' . $mid . ')';
+            $title = trim($this->resolveLangText(isset($info->browser_title) ? $info->browser_title : ''));
+            if ($title === '' || strpos($title, '$user_lang->') === 0) $title = $mid;
+            $moduleNames[(int)$info->module_srl] = $title . ' (' . $mid . ')';
         }
 
         for ($i = 1; $i <= 6; $i++) {

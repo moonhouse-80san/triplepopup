@@ -20,6 +20,9 @@
         return (raw === '') ? AUTO_DEFAULT : Math.max(0, Math.min(3600, parseInt(raw, 10) || 0));
     }
     var UI     = {}; // 접속 언어별 문구 (서버 lang/*.php → config.ui)
+    var SNS_SERVICES = null; // zzan_snslogin 에서 활성화된 서비스 (서버 config.sns_services, 예: 'naver,kakao'). null = 서버 값 없음(기존처럼 전체 표시)
+    // 이 배너에 SNS 로그인 영역을 보여줄지 — 배너 옵션이 Y 이고, 모듈에서 활성화된 서비스가 하나라도 있을 때
+    function snsOn(item) { return item.footer_sns === 'Y' && (SNS_SERVICES === null || SNS_SERVICES !== ''); }
     function t(key, fallback) { return (UI[key] && UI[key] !== 'tp_' + key) ? UI[key] : fallback; }
     function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
     var XPAD   = 20; // 그림자·X버튼·LogIn탭이 잘리지 않도록 뷰포트 4면 여백(px, CSS padding 과 동일)
@@ -138,6 +141,7 @@
         var widthOverride = parseInt(config.popup_width, 10) || 0;
         var closeDays = Math.max(1, Math.min(365, parseInt(config.close_days, 10) || 1));
         UI = config.ui || {};
+        SNS_SERVICES = (typeof config.sns_services === 'string') ? config.sns_services : null;
         AUTO_DEFAULT = Math.max(0, Math.min(3600, parseInt(config.auto_close, 10) || 0));
 
         var fixedRatio = parseRatio(config.popup_ratio);
@@ -915,7 +919,7 @@
         cell.appendChild(card);
 
         // 로그인 탭은 카드 테두리 바깥(아래)에 둔다
-        if (item.footer_login === 'Y' || item.footer_sns === 'Y') {
+        if (item.footer_login === 'Y' || snsOn(item)) {
             cell.appendChild(buildAuthBox(item, borderW));
         }
 
@@ -973,7 +977,7 @@
         }
 
         if (item.footer_login === 'Y') panel.appendChild(buildLoginForm(item));
-        if (item.footer_sns === 'Y') {
+        if (snsOn(item)) {
             // zzan_snslogin 위젯 (스크립트는 팝업이 화면에 붙은 뒤 renderPopup 에서 불러온다)
             var snsBox = document.createElement('div');
             snsBox.className = 'triplepopup-pop-sns';
@@ -982,7 +986,7 @@
             snsTitle.textContent = t('sns_login', 'SNS 로그인');
             var snsWidget = document.createElement('div');
             snsWidget.className = 'zzan-sns-login';
-            snsWidget.setAttribute('data-services', 'naver,kakao,google');
+            snsWidget.setAttribute('data-services', SNS_SERVICES === null ? 'naver,kakao,google' : SNS_SERVICES);
             snsWidget.setAttribute('data-base', (window.request_uri || '/') + 'index.php?module=zzan_snslogin&act=dispZzan_snsloginConnectSns');
             snsBox.appendChild(snsTitle);
             snsBox.appendChild(snsWidget);
